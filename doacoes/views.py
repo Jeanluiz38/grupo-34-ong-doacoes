@@ -1,3 +1,5 @@
+from rest_framework import filters, status, viewsets
+
 from django.db.models import Count, Q
 from rest_framework import status, viewsets
 from rest_framework.decorators import action, api_view
@@ -10,6 +12,10 @@ from .serializers import DoacaoSerializer, FiltrosDoacaoSerializer
 class DoacaoViewSet(viewsets.ModelViewSet):
     queryset = Doacao.objects.all()
     serializer_class = DoacaoSerializer
+
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["doador_nome", "descricao"]
+    ordering_fields = ["quantidade", "data_recebimento", "doador_nome"]
 
     def get_queryset(self):
         doacoes = super().get_queryset()
