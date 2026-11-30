@@ -18,6 +18,7 @@ class FluxoDoacoesTest(APITestCase):
             "data_recebimento": "2026-11-29",
         }
 
+
     def test_crud_do_recebimento_ate_a_exclusao(self):
         resposta = self.client.post(self.lista, self.lote, format="json")
         self.assertEqual(resposta.status_code, status.HTTP_201_CREATED)
@@ -39,6 +40,7 @@ class FluxoDoacoesTest(APITestCase):
         self.assertEqual(self.client.delete(detalhe).status_code, status.HTTP_204_NO_CONTENT)
         self.assertEqual(self.client.get(detalhe).status_code, status.HTTP_404_NOT_FOUND)
 
+
     def test_descricao_curta_e_quantidade_zero(self):
         dados = {**self.lote, "descricao": "abc", "quantidade": 0}
         resposta = self.client.post(self.lista, dados, format="json")
@@ -46,6 +48,7 @@ class FluxoDoacoesTest(APITestCase):
         self.assertEqual(resposta.data["quantidade"], ["A quantidade deve ser maior que zero."])
         self.assertEqual(resposta.data["descricao"], ["A descrição deve ter pelo menos 5 caracteres."])
         self.assertFalse(Doacao.objects.exists())
+
 
     def test_dois_lotes_com_distribuicao_filtro_e_resumo(self):
         resumo = reverse("doacao-resumo")
@@ -63,6 +66,7 @@ class FluxoDoacoesTest(APITestCase):
         self.assertEqual([item["id"] for item in saidas.data], [arroz.pk])
         self.assertEqual(self.client.get(resumo).data, {"total": 2, "pendentes": 1, "distribuidas": 1})
 
+
     def test_edicao_iniciada_antes_da_distribuicao_preserva_o_estado(self):
         doacao = Doacao.objects.create(**self.lote)
         edicao = DoacaoSerializer(doacao, data={"quantidade": 3}, partial=True)
@@ -72,9 +76,34 @@ class FluxoDoacoesTest(APITestCase):
         self.assertTrue(atualizada.distribuida)
         self.assertEqual(atualizada.quantidade, 3)
 
+
     def test_admin_lista_doacoes_para_o_superusuario_de_teste(self):
         usuario = get_user_model().objects.create_superuser(username="gestor-teste", password=None)
         self.client.force_login(usuario)
         Doacao.objects.create(**self.lote)
         resposta = self.client.get(reverse("admin:doacoes_doacao_changelist"))
         self.assertContains(resposta, "Campanha do Bairro")
+
+
+    def test_busca_e_ordenacao_das_doacoes(self):
+            Doacao.objects.create(**{**self.lote, "descricao": "Cesta basica", "quantidade": 5})
+            Doacao.objects.create(**{**self.lote, "descricao": "Agasalhos de inverno", "quantidade": 20})
+
+            busca = self.client.get(self.lista, {"search": "Agasalhos"})
+            self.assertEqual(busca.status_code, status.HTTP_200_OK)
+            self.assertEqual(len(busca.data), 1)
+            self.assertEqual(busca.data[0]["descricao"], "Agasalhos de inverno")
+
+            ordenacao = self.client.get(self.lista, {"ordering": "-quantidade"})
+            self.assertEqual(ordenacao.status_code, status.HTTP_200_OK)
+            self.assertEqual([item["quantidade"] for item in ordenacao.data], [20, 5])
+
+
+    def test_filtro_invalido_e_metodo_nao_permitido(self):
+        filtro_invalido = self.client.get(self.lista, {"tipo": "inexistente"})
+        self.assertEqual(filtro_invalido.status_code, status.HTTP_400_BAD_REQUEST)
+
+        doacao = Doacao.objects.create(**self.lote)
+        detalhe = reverse("doacao-detail", args=[doacao.pk])
+        metodo_invalido = self.client.post(detalhe)
+        self.assertEqual(metodo_invalido.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
