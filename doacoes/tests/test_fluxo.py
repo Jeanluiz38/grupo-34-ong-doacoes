@@ -86,17 +86,17 @@ class FluxoDoacoesTest(APITestCase):
 
 
     def test_busca_e_ordenacao_das_doacoes(self):
-            Doacao.objects.create(**{**self.lote, "descricao": "Cesta basica", "quantidade": 5})
-            Doacao.objects.create(**{**self.lote, "descricao": "Agasalhos de inverno", "quantidade": 20})
+        Doacao.objects.create(**{**self.lote, "descricao": "Cesta basica", "quantidade": 5})
+        Doacao.objects.create(**{**self.lote, "descricao": "Agasalhos de inverno", "quantidade": 20})
 
-            busca = self.client.get(self.lista, {"search": "Agasalhos"})
-            self.assertEqual(busca.status_code, status.HTTP_200_OK)
-            self.assertEqual(len(busca.data), 1)
-            self.assertEqual(busca.data[0]["descricao"], "Agasalhos de inverno")
+        busca = self.client.get(self.lista, {"search": "Agasalhos"})
+        self.assertEqual(busca.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(busca.data), 1)
+        self.assertEqual(busca.data[0]["descricao"], "Agasalhos de inverno")
 
-            ordenacao = self.client.get(self.lista, {"ordering": "-quantidade"})
-            self.assertEqual(ordenacao.status_code, status.HTTP_200_OK)
-            self.assertEqual([item["quantidade"] for item in ordenacao.data], [20, 5])
+        ordenacao = self.client.get(self.lista, {"ordering": "-quantidade"})
+        self.assertEqual(ordenacao.status_code, status.HTTP_200_OK)
+        self.assertEqual([item["quantidade"] for item in ordenacao.data], [20, 5])
 
 
     def test_filtro_invalido_e_metodo_nao_permitido(self):

@@ -108,6 +108,8 @@ A resposta tem status `201`.
 ]
 ```
 
+Também é possível pesquisar por texto em `doador_nome` e `descricao` usando `?search=` e ordenar os resultados por `quantidade`, `data_recebimento` ou `doador_nome` usando `?ordering=` (prefixe com `-` para ordem decrescente). Exemplo: `GET /api/doacoes/?search=arroz&ordering=-quantidade`
+
 `GET /api/doacoes/1/` devolve `200` e um único objeto.
 
 ```json
