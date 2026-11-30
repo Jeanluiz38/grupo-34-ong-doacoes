@@ -6,6 +6,7 @@ A ONG recebe alimentos, roupas, itens de higiene e outros materiais. A API regis
 
 ## Equipe
 
+- João Vitor Wessellenns Costa
 - Jean Luiz Souza Maciel Gomes
 - Victor Duarte Santos
 - Marcello Vieira de Castro
