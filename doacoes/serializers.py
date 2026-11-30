@@ -5,6 +5,11 @@ from .models import Doacao
 
 
 class DoacaoSerializer(serializers.ModelSerializer):
+    descricao = serializers.CharField(
+        min_length=5,
+        error_messages={"min_length": "A descrição deve ter pelo menos 5 caracteres."},
+    )
+
     class Meta:
         model = Doacao
         fields = (
@@ -16,10 +21,6 @@ class DoacaoSerializer(serializers.ModelSerializer):
             "quantidade": {
                 "min_value": 1,
                 "error_messages": {"min_value": "A quantidade deve ser maior que zero."},
-            },
-            "descricao": {
-                "min_length": 5,
-                "error_messages": {"min_length": "A descrição deve ter pelo menos 5 caracteres."},
             },
         }
 

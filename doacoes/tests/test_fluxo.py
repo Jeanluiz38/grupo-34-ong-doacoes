@@ -43,8 +43,8 @@ class FluxoDoacoesTest(APITestCase):
         dados = {**self.lote, "descricao": "abc", "quantidade": 0}
         resposta = self.client.post(self.lista, dados, format="json")
         self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(resposta.data["quantidade"][0], "A quantidade deve ser maior que zero.")
-        self.assertEqual(resposta.data["descricao"][0], "A descrição deve ter pelo menos 5 caracteres.")
+        self.assertEqual(resposta.data["quantidade"], ["A quantidade deve ser maior que zero."])
+        self.assertEqual(resposta.data["descricao"], ["A descrição deve ter pelo menos 5 caracteres."])
         self.assertFalse(Doacao.objects.exists())
 
     def test_dois_lotes_com_distribuicao_filtro_e_resumo(self):
