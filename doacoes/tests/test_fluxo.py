@@ -98,12 +98,28 @@ class FluxoDoacoesTest(APITestCase):
         self.assertEqual(ordenacao.status_code, status.HTTP_200_OK)
         self.assertEqual([item["quantidade"] for item in ordenacao.data], [20, 5])
 
+        def test_filtro_invalido_e_metodo_nao_permitido(self):
+            filtro_invalido = self.client.get(self.lista, {"tipo": "inexistente"})
+            self.assertEqual(filtro_invalido.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_filtro_invalido_e_metodo_nao_permitido(self):
-        filtro_invalido = self.client.get(self.lista, {"tipo": "inexistente"})
-        self.assertEqual(filtro_invalido.status_code, status.HTTP_400_BAD_REQUEST)
+            doacao = Doacao.objects.create(**self.lote)
+            detalhe = reverse("doacao-detail", args=[doacao.pk])
+            metodo_invalido = self.client.post(detalhe)
+            self.assertEqual(metodo_invalido.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
 
-        doacao = Doacao.objects.create(**self.lote)
-        detalhe = reverse("doacao-detail", args=[doacao.pk])
-        metodo_invalido = self.client.post(detalhe)
-        self.assertEqual(metodo_invalido.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+    def test_rejeita_descricao_apenas_com_espacos(self):
+        dados = {**self.lote, "descricao": "     "}
+        resposta = self.client.post(self.lista, dados, format="json")
+        self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("descricao", resposta.data)
+
+    def test_rejeita_quantidade_negativa(self):
+        dados = {**self.lote, "quantidade": -3}
+        resposta = self.client.post(self.lista, dados, format="json")
+        self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("quantidade", resposta.data)
+
+    def test_rota_resumo_nao_aceita_post(self):
+        resumo = reverse("doacao-resumo")
+        resposta = self.client.post(resumo, {}, format="json")
+        self.assertEqual(resposta.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
