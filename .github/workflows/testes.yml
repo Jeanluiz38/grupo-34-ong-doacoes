@@ -28,3 +28,14 @@ jobs:
           python manage.py migrate --noinput
       - name: Testar o fluxo das doações
         run: python manage.py test -v 2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - name: Verificar a coleção do Postman pela API HTTP
+        run: |
+          python manage.py runserver 127.0.0.1:8000 --noreload > "$RUNNER_TEMP/doacoes-http.log" 2>&1 &
+          servidor=$!
+          trap 'kill "$servidor" 2>/dev/null || true' EXIT
+          curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-connrefused \
+            --output /dev/null http://127.0.0.1:8000/api/doacoes/resumo/
+          npx --yes newman@6.2.3 run docs/testes/doacoes.postman_collection.json --color off --bail

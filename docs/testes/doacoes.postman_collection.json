@@ -1,0 +1,1153 @@
+{
+  "info": {
+    "name": "Grupo 34 · ONG de Doações · Entrega 1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Execute a coleção inteira, na ordem, com a API em funcionamento. O primeiro pedido guarda o saldo inicial. Os dois lotes fictícios da execução usam um doador único, recebem IDs do banco e são excluídos no fim. A coleção verifica os códigos HTTP, os dados e a regra de distribuição."
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Cadastro e edição",
+      "item": [
+        {
+          "name": "Registrar o saldo inicial",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/resumo/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "resumo",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"g34_doador\", \"Coleta-G34-\" + pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "pm.variables.set(\"g34_id_alimento\", \"sem-cadastro\");",
+                  "pm.variables.set(\"g34_id_roupa\", \"sem-cadastro\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Resumo inicial contém os três totais\", function () {",
+                  "    const saldo = pm.response.json();",
+                  "    [\"total\", \"pendentes\", \"distribuidas\"].forEach(function (campo) {",
+                  "        pm.expect(Number.isInteger(saldo[campo])).to.equal(true);",
+                  "        pm.expect(saldo[campo]).to.be.at.least(0);",
+                  "    });",
+                  "    pm.expect(saldo.total).to.equal(saldo.pendentes + saldo.distribuidas);",
+                  "    pm.variables.set(\"g34_saldo_inicial\", JSON.stringify(saldo));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cadastrar um lote de alimentos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doador_nome\": \"{{g34_doador}}\",\n  \"tipo\": \"alimento\",\n  \"descricao\": \"Arroz integral\",\n  \"quantidade\": 10,\n  \"data_recebimento\": \"2026-12-02\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Lote criado com ID próprio e disponível\", function () {",
+                  "    const lote = pm.response.json();",
+                  "    pm.expect(lote.id).to.be.a(\"number\").above(0);",
+                  "    pm.expect(lote.doador_nome).to.equal(pm.variables.get(\"g34_doador\"));",
+                  "    pm.expect(lote.tipo).to.equal(\"alimento\");",
+                  "    pm.expect(lote.descricao).to.equal(\"Arroz integral\");",
+                  "    pm.expect(lote.quantidade).to.equal(10);",
+                  "    pm.expect(lote.distribuida).to.equal(false);",
+                  "    pm.variables.set(\"g34_id_alimento\", String(lote.id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cadastrar roupa no limite mínimo de descrição e quantidade",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doador_nome\": \"{{g34_doador}}\",\n  \"tipo\": \"roupa\",\n  \"descricao\": \"Meias\",\n  \"quantidade\": 1,\n  \"data_recebimento\": \"2026-12-02\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Lote criado com ID próprio e disponível\", function () {",
+                  "    const lote = pm.response.json();",
+                  "    pm.expect(lote.id).to.be.a(\"number\").above(0);",
+                  "    pm.expect(lote.doador_nome).to.equal(pm.variables.get(\"g34_doador\"));",
+                  "    pm.expect(lote.tipo).to.equal(\"roupa\");",
+                  "    pm.expect(lote.descricao).to.equal(\"Meias\");",
+                  "    pm.expect(lote.quantidade).to.equal(1);",
+                  "    pm.expect(lote.distribuida).to.equal(false);",
+                  "    pm.variables.set(\"g34_id_roupa\", String(lote.id));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar as doações",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"A lista contém os dois lotes desta execução\", function () {",
+                  "    const ids = pm.response.json().map(lote => lote.id);",
+                  "    pm.expect(ids).to.include.members([Number(pm.variables.get(\"g34_id_alimento\")), Number(pm.variables.get(\"g34_id_roupa\"))]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar o alimento pelo ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/{{g34_id_alimento}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "{{g34_id_alimento}}",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"O registro consultado é o alimento cadastrado\", function () {",
+                  "    const lote = pm.response.json();",
+                  "    pm.expect(lote.id).to.equal(Number(pm.variables.get(\"g34_id_alimento\")));",
+                  "    pm.expect(lote.doador_nome).to.equal(pm.variables.get(\"g34_doador\"));",
+                  "    pm.expect(lote.tipo).to.equal(\"alimento\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Substituir os dados do alimento",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/{{g34_id_alimento}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "{{g34_id_alimento}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doador_nome\": \"{{g34_doador}}\",\n  \"tipo\": \"alimento\",\n  \"descricao\": \"Feijão em pacotes\",\n  \"quantidade\": 12,\n  \"data_recebimento\": \"2026-12-02\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"A substituição grava os cinco campos editáveis\", function () {",
+                  "    pm.expect(pm.response.json()).to.include({",
+                  "        doador_nome: pm.variables.get(\"g34_doador\"), tipo: \"alimento\",",
+                  "        descricao: \"Feijão em pacotes\", quantidade: 12, data_recebimento: \"2026-12-02\"",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alterar apenas a quantidade",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/{{g34_id_alimento}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "{{g34_id_alimento}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantidade\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"PATCH preserva a descrição e o estado da doação\", function () {",
+                  "    const lote = pm.response.json();",
+                  "    pm.expect(lote).to.include({quantidade: 8, descricao: \"Feijão em pacotes\", distribuida: false});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Consultas e distribuição",
+      "item": [
+        {
+          "name": "Filtrar apenas roupas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/?tipo=roupa",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "tipo",
+                  "value": "roupa"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Todas as respostas são roupas e incluem o lote criado\", function () {",
+                  "    const lotes = pm.response.json();",
+                  "    pm.expect(lotes.every(lote => lote.tipo === \"roupa\")).to.equal(true);",
+                  "    pm.expect(lotes.map(lote => lote.id)).to.include(Number(pm.variables.get(\"g34_id_roupa\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Buscar o doador e ordenar por quantidade decrescente",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/?search={{g34_doador}}&ordering=-quantidade",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "{{g34_doador}}"
+                },
+                {
+                  "key": "ordering",
+                  "value": "-quantidade"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"A busca seleciona os dois lotes na ordem 8, 1\", function () {",
+                  "    const lotes = pm.response.json();",
+                  "    pm.expect(lotes.map(lote => lote.id)).to.deep.equal([Number(pm.variables.get(\"g34_id_alimento\")), Number(pm.variables.get(\"g34_id_roupa\"))]);",
+                  "    pm.expect(lotes.map(lote => lote.quantidade)).to.deep.equal([8, 1]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conferir o estoque antes da distribuição",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/resumo/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "resumo",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Resumo corresponde ao movimento dos dois lotes\", function () {",
+                  "    const inicio = JSON.parse(pm.variables.get(\"g34_saldo_inicial\"));",
+                  "    pm.expect(pm.response.json()).to.deep.equal({",
+                  "        total: inicio.total + 2,",
+                  "        pendentes: inicio.pendentes + 2,",
+                  "        distribuidas: inicio.distribuidas + 0",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Distribuir o lote de alimentos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/{{g34_id_alimento}}/distribuir/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "{{g34_id_alimento}}",
+                "distribuir",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"O lote de alimentos foi marcado como distribuído\", function () {",
+                  "    pm.expect(pm.response.json()).to.deep.equal({id: Number(pm.variables.get(\"g34_id_alimento\")), distribuida: true});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tentar distribuir o mesmo lote pela segunda vez",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/{{g34_id_alimento}}/distribuir/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "{{g34_id_alimento}}",
+                "distribuir",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"O conflito tem a mensagem de negócio em português\", function () {",
+                  "    pm.expect(pm.response.json().detail).to.equal(\"Esta doação já foi distribuída.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar somente as doações pendentes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/?distribuida=false",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "distribuida",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"A roupa está pendente e o alimento saiu da lista\", function () {",
+                  "    const lotes = pm.response.json();",
+                  "    const ids = lotes.map(lote => lote.id);",
+                  "    pm.expect(lotes.every(lote => lote.distribuida === false)).to.equal(true);",
+                  "    pm.expect(ids).to.include(Number(pm.variables.get(\"g34_id_roupa\")));",
+                  "    pm.expect(ids).not.to.include(Number(pm.variables.get(\"g34_id_alimento\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Combinar os filtros de tipo e distribuição",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/?tipo=alimento&distribuida=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "tipo",
+                  "value": "alimento"
+                },
+                {
+                  "key": "distribuida",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Cada registro é alimento distribuído e o lote testado aparece\", function () {",
+                  "    const lotes = pm.response.json();",
+                  "    pm.expect(lotes.every(lote => lote.tipo === \"alimento\" && lote.distribuida === true)).to.equal(true);",
+                  "    pm.expect(lotes.map(lote => lote.id)).to.include(Number(pm.variables.get(\"g34_id_alimento\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conferir o estoque depois da segunda tentativa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/resumo/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "resumo",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Resumo corresponde ao movimento dos dois lotes\", function () {",
+                  "    const inicio = JSON.parse(pm.variables.get(\"g34_saldo_inicial\"));",
+                  "    pm.expect(pm.response.json()).to.deep.equal({",
+                  "        total: inicio.total + 2,",
+                  "        pendentes: inicio.pendentes + 1,",
+                  "        distribuidas: inicio.distribuidas + 1",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Validações e métodos",
+      "item": [
+        {
+          "name": "Recusar descrição curta e quantidade zero",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doador_nome\": \"{{g34_doador}}\",\n  \"tipo\": \"alimento\",\n  \"descricao\": \"  Arro  \",\n  \"quantidade\": 0,\n  \"data_recebimento\": \"2026-12-02\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"A API informa os dois campos inválidos\", function () {",
+                  "    const erros = pm.response.json();",
+                  "    pm.expect(erros.descricao).to.include(\"A descrição deve ter pelo menos 5 caracteres.\");",
+                  "    pm.expect(erros.quantidade).to.include(\"A quantidade deve ser maior que zero.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recusar substituição incompleta",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/{{g34_id_alimento}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "{{g34_id_alimento}}",
+                ""
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantidade\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"PUT exige os campos omitidos mesmo com quantidade válida\", function () {",
+                  "    pm.expect(pm.response.json()).to.include.all.keys(\"doador_nome\", \"tipo\", \"descricao\", \"data_recebimento\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recusar tipo desconhecido no filtro",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/?tipo=invalido",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "tipo",
+                  "value": "invalido"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"O erro identifica o parâmetro tipo\", function () {",
+                  "    pm.expect(pm.response.json().tipo).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recusar POST na rota de detalhe",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/{{g34_id_alimento}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "{{g34_id_alimento}}",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 405\", function () {",
+                  "    pm.response.to.have.status(405);",
+                  "});",
+                  "",
+                  "pm.test(\"A resposta informa os métodos aceitos\", function () {",
+                  "    pm.expect(pm.response.json().detail).to.be.a(\"string\").that.is.not.empty;",
+                  "    const metodos = pm.response.headers.get(\"Allow\").split(\",\").map(valor => valor.trim());",
+                  "    pm.expect(metodos).to.include(\"GET\");",
+                  "    pm.expect(metodos).not.to.include(\"POST\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Exclusão e conferência final",
+      "item": [
+        {
+          "name": "Excluir o lote de alimentos",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/{{g34_id_alimento}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "{{g34_id_alimento}}",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test(\"A exclusão retorna corpo vazio\", function () {",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Consultar a doação após sua exclusão",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/{{g34_id_alimento}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "{{g34_id_alimento}}",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"O recurso excluído devolve uma mensagem de erro\", function () {",
+                  "    pm.expect(pm.response.json().detail).to.be.a(\"string\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir o lote de roupas",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/{{g34_id_roupa}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "{{g34_id_roupa}}",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test(\"A exclusão retorna corpo vazio\", function () {",
+                  "    pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmar que o estoque voltou ao saldo inicial",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/doacoes/resumo/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "doacoes",
+                "resumo",
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Os totais finais coincidem com os anteriores ao teste\", function () {",
+                  "    const saldoInicial = JSON.parse(pm.variables.get(\"g34_saldo_inicial\"));",
+                  "    pm.expect(pm.response.json()).to.deep.equal(saldoInicial);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

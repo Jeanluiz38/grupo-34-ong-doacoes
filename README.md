@@ -40,11 +40,12 @@ Com o ambiente virtual ativo, instale as dependências, prepare o banco e inicie
 ```bash
 python -m pip install -r requirements.txt
 python manage.py migrate
-python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Acesse a [lista de doações](http://127.0.0.1:8000/api/doacoes/) ou entre no [painel administrativo](http://127.0.0.1:8000/admin/) com o superusuário criado na sua máquina. No PowerShell, se a ativação do ambiente estiver bloqueada, use `.\venv\Scripts\python.exe` no lugar de `python` nos comandos acima.
+Acesse a [lista de doações](http://127.0.0.1:8000/api/doacoes/). Para entrar no painel administrativo, use um superusuário local. Se precisar criar essa conta, execute `python manage.py createsuperuser` em outro terminal com o ambiente virtual ativo. [Abrir o painel administrativo](http://127.0.0.1:8000/admin/).
+
+No PowerShell, se a ativação do ambiente estiver bloqueada, use `.\venv\Scripts\python.exe` no lugar de `python` nos comandos acima.
 
 O banco é criado localmente pelas migrações. O servidor gera uma chave temporária de desenvolvimento a cada inicialização. Se quiser manter a sessão do admin depois de reiniciar o servidor, defina `DJANGO_SECRET_KEY` no seu ambiente.
 
@@ -194,7 +195,23 @@ python manage.py makemigrations --check --dry-run
 python manage.py test -v 2
 ```
 
-Os testes usam um banco temporário. Eles cobrem o fluxo do CRUD, entradas inválidas, distribuição repetida, filtragem, resumo, edição durante uma distribuição e acesso ao painel administrativo. A equipe acrescentará a coleção de requisições e as evidências da execução manual durante a revisão da entrega.
+Os testes do Django usam um banco temporário e verificam o CRUD, as validações, a busca, a ordenação, os filtros, a distribuição, o resumo e o acesso ao painel administrativo.
+
+### Executar a coleção do Postman
+
+A coleção percorre a API em 23 requisições HTTP. Ela cria dois lotes fictícios, usa os IDs devolvidos pela API e exclui esses lotes ao final. As 46 verificações conferem os códigos de resposta, os dados devolvidos e a movimentação do estoque. [Coleção do Postman em JSON](docs/testes/doacoes.postman_collection.json) · [Resultados das execuções](docs/testes/resultado.md).
+
+1. Inicie a API local com `python manage.py runserver`.
+2. No Postman, importe `docs/testes/doacoes.postman_collection.json`. A variável da coleção `base_url` aponta para `http://127.0.0.1:8000`.
+3. Execute a coleção inteira no **Collection Runner**, com uma iteração e as pastas na ordem apresentada. A primeira requisição guarda o saldo inicial. A última confere que o estoque voltou a esse saldo.
+
+Com Node.js instalado, também é possível executar a mesma coleção pelo terminal, na raiz do projeto e com a API em funcionamento.
+
+```bash
+npx --yes newman@6.2.3 run docs/testes/doacoes.postman_collection.json
+```
+
+O GitHub Actions executa os testes do Django e a coleção a cada atualização da `main` ou pull request para essa branch. [Histórico de verificações](https://github.com/Jeanluiz38/grupo-34-ong-doacoes/actions/workflows/testes.yml).
 
 ## Próxima entrega
 
