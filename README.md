@@ -6,18 +6,39 @@ A ONG recebe alimentos, roupas, itens de higiene e outros materiais. A API regis
 
 ## Equipe
 
-- João Vitor Wessellenns Costa
-- Jean Luiz Souza Maciel Gomes
-- Victor Duarte Santos
-- Marcello Vieira de Castro
-- Miquéias Oliveira Carvalho
+* João Vitor Wessellenns Costa
+* Jean Luiz Souza Maciel Gomes
+* Victor Duarte Santos
+* Marcello Vieira de Castro
+* Miquéias Oliveira Carvalho
+
+## Estrutura do projeto
+
+```text
+grupo-34-ong-doacoes/
+├── .github/workflows/      # Automação de testes (CI) no GitHub Actions
+├── config/                 # Configurações globais do Django (settings, urls raiz, wsgi/asgi)
+├── doacoes/                # App principal do domínio de doações
+│   ├── migrations/         # Histórico de migrações do banco de dados
+│   ├── tests/              # Suíte de testes automatizados
+│   │   └── test_fluxo.py   # Testes de CRUD, validações, filtros e regras de negócio
+│   ├── admin.py            # Configuração do painel administrativo (/admin)
+│   ├── apps.py             # Configuração interna da aplicação doacoes
+│   ├── models.py           # Modelo Doacao, tipos (choices) e ordenação padrão
+│   ├── serializers.py      # Serialização JSON e validações em português
+│   ├── urls.py             # Rotas da API (/api/doacoes/ e /api/doacoes/resumo/)
+│   └── views.py            # ModelViewSet, filtros por query string e ação distribuir
+├── docs/testes/            # Coleção Postman para testes de ponta a ponta
+├── manage.py               # Utilitário de linha de comando do Django
+└── requirements.txt        # Dependências do projeto (Django e DRF)
+```
 
 ## Como executar
 
 Use Python 3.12 para reproduzir a configuração dos testes. O projeto utiliza Django 5.2, Django REST Framework 3.16 e SQLite. Os comandos abaixo usam o diretório raiz do repositório, onde fica `manage.py`.
 
 ```bash
-git clone https://github.com/Jeanluiz38/grupo-34-ong-doacoes.git
+git clone [https://github.com/Jeanluiz38/grupo-34-ong-doacoes.git](https://github.com/Jeanluiz38/grupo-34-ong-doacoes.git)
 cd grupo-34-ong-doacoes
 ```
 
@@ -52,7 +73,7 @@ O banco é criado localmente pelas migrações. O servidor gera uma chave tempor
 ## Dados da doação
 
 | Campo | Regra |
-|---|---|
+| --- | --- |
 | `id` | Identificador gerado pelo banco. Somente leitura. |
 | `doador_nome` | Nome do doador, obrigatório, até 120 caracteres. |
 | `tipo` | Uma entre as opções `alimento`, `roupa`, `higiene` e `outro`. |
@@ -64,7 +85,7 @@ O banco é criado localmente pelas migrações. O servidor gera uma chave tempor
 ## Rotas
 
 | Método | Rota | O que faz | Sucesso | Outros resultados |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | GET | `/api/doacoes/` | Lista os registros, do recebimento mais recente para o mais antigo | 200 | 400 para filtro inválido |
 | POST | `/api/doacoes/` | Cadastra uma doação | 201 | 400 para dados inválidos |
 | GET | `/api/doacoes/{id}/` | Consulta um registro | 200 | 404 para ID inexistente |
@@ -199,7 +220,7 @@ Os testes do Django usam um banco temporário e verificam o CRUD, as validaçõe
 
 ### Executar a coleção do Postman
 
-A coleção percorre a API em 23 requisições HTTP. Ela cria dois lotes fictícios, usa os IDs devolvidos pela API e exclui esses lotes ao final. As 46 verificações conferem os códigos de resposta, os dados devolvidos e a movimentação do estoque. [Coleção do Postman em JSON](docs/testes/doacoes.postman_collection.json) · [Resultados das execuções](docs/testes/resultado.md).
+A coleção percorre a API em 23 requisições HTTP. Ela cria dois lotes fictícios, usa os IDs devolvidos pela API e exclui esses lotes ao final. As 46 verificações conferem os códigos de resposta, os dados devolvidos e a movimentação do estoque. [Coleção do Postman em JSON](docs/testes/doacoes.postman_collection.json) · [Resultados das execuções](docs/testes/).
 
 1. Inicie a API local com `python manage.py runserver`.
 2. No Postman, importe `docs/testes/doacoes.postman_collection.json`. A variável da coleção `base_url` aponta para `http://127.0.0.1:8000`.
@@ -211,7 +232,7 @@ Com Node.js instalado, também é possível executar a mesma coleção pelo term
 npx --yes newman@6.2.3 run docs/testes/doacoes.postman_collection.json
 ```
 
-O GitHub Actions executa os testes do Django e a coleção a cada atualização da `main` ou pull request para essa branch. [Histórico de verificações](https://github.com/Jeanluiz38/grupo-34-ong-doacoes/actions/workflows/testes.yml).
+O GitHub Actions executa os testes do Django e a coleção a cada atualização da `main` ou pull request para essa branch. [Histórico de verificações](https://github.com/Jeanluiz38/grupo-34-ong-doacoes/actions).
 
 ## Próxima entrega
 
