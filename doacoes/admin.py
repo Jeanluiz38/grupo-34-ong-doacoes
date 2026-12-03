@@ -14,7 +14,7 @@ class DoacaoAdmin(admin.ModelAdmin):
     )
     list_filter = ("tipo", "distribuida", "data_recebimento")
     search_fields = ("doador_nome", "descricao")
-    readonly_fields = ("id",)
+    readonly_fields = ("id", "distribuida")
     list_per_page = 20
 
     def save_model(self, request, obj, form, change):
