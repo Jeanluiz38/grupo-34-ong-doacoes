@@ -123,3 +123,26 @@ class FluxoDoacoesTest(APITestCase):
         resumo = reverse("doacao-resumo")
         resposta = self.client.post(resumo, {}, format="json")
         self.assertEqual(resposta.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+
+    #Métodos para testar filtros
+    def test_distribuir_doacao_inexistente_retorna_404(self):
+        resposta = self.client.post(reverse("doacao-distribuir", args=[9999]))
+        self.assertEqual(resposta.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_filtro_distribuida_invalido_retorna_400(self):
+        resposta = self.client.get(self.lista, {"distribuida": "talvez"})
+        self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_campo_distribuida_ignorado_no_cadastro_e_edicao(self):
+        criacao = self.client.post(
+            self.lista,
+            {**self.lote, "distribuida": True},
+            format="json",
+        )
+        self.assertEqual(criacao.status_code, status.HTTP_201_CREATED)
+        self.assertIs(criacao.data["distribuida"], False)
+
+        detalhe = reverse("doacao-detail", args=[criacao.data["id"]])
+        edicao = self.client.patch(detalhe, {"distribuida": True}, format="json")
+        self.assertEqual(edicao.status_code, status.HTTP_200_OK)
+        self.assertIs(edicao.data["distribuida"], False)
