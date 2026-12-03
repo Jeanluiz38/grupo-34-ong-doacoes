@@ -124,6 +124,7 @@ class FluxoDoacoesTest(APITestCase):
         resposta = self.client.post(resumo, {}, format="json")
         self.assertEqual(resposta.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
 
+    #Métodos para testar filtros
     def test_distribuir_doacao_inexistente_retorna_404(self):
         resposta = self.client.post(reverse("doacao-distribuir", args=[9999]))
         self.assertEqual(resposta.status_code, status.HTTP_404_NOT_FOUND)
