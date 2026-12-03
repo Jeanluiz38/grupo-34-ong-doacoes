@@ -5,6 +5,8 @@ from .models import Doacao
 
 
 class DoacaoSerializer(serializers.ModelSerializer):
+    """Serializa o modelo Doacao e aplica as regras de validação da API."""
+    
     descricao = serializers.CharField(
         min_length=5,
         error_messages={"min_length": "A descrição deve ter pelo menos 5 caracteres."},
@@ -34,6 +36,8 @@ class DoacaoSerializer(serializers.ModelSerializer):
 
 
 class FiltrosDoacaoSerializer(serializers.Serializer):
+    """Valida os parâmetros de filtro (tipo e distribuida) na query string."""
+
     tipo = serializers.ChoiceField(
         choices=Doacao.Tipo.choices,
         required=False,
