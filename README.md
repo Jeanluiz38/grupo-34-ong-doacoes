@@ -80,8 +80,28 @@ O banco é criado localmente pelas migrações. O servidor gera uma chave tempor
 | `descricao` | Pelo menos 5 caracteres após retirar os espaços das extremidades. |
 | `quantidade` | Número inteiro maior que zero. |
 | `data_recebimento` | Data no formato `AAAA-MM-DD`. |
-| `distribuida` | Começa como `false`. A ação `distribuir` altera o valor para `true`. Somente leitura no cadastro e na edição. |
+| `distribuida` | Começa como `false`. A ação `distribuir` altera o valor para `true`. Somente leitura no cadastro e na edição. O controle é feito exclusivamente pela operação POST /api/doacoes/{id}/distribuir/ |
 
+## Regras de negócio
+
+O sistema considera cada doação como um lote de itens
+de um único tipo, que pode ser distribuído integralmente.
+
+- Toda doação deve possuir um doador, um tipo válido,
+  uma descrição e uma quantidade positiva.
+- A descrição deve conter pelo menos cinco caracteres,
+  desconsiderando espaços em branco nas extremidades.
+- Toda doação é cadastrada inicialmente com o estado
+  `distribuida = false`.
+- O campo `distribuida` não pode ser alterado diretamente
+  durante o cadastro ou a edição pela API.
+- A distribuição é realizada pela operação específica
+  `POST /api/doacoes/{id}/distribuir/`.
+- Uma doação já distribuída não pode ser distribuída
+  novamente. Nesse caso, a API retorna HTTP 409 (Conflict).
+- A exclusão de uma doação remove o respectivo lote
+  do registro de estoque.
+  
 ## Rotas
 
 | Método | Rota | O que faz | Sucesso | Outros resultados |
