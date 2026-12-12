@@ -241,3 +241,14 @@ npx --yes newman@6.2.3 run docs/testes/doacoes.postman_collection.json
 O GitHub Actions executa os testes do Django e a coleção a cada atualização da `main` ou _pull request_ para essa branch.
 
 ## Banco de Dados e Diagrama ER (DBeaver)
+
+### Diagrama Entidade-Relacionamento
+
+![Diagrama ER](docs/prints/dbeaver-er-diagram.png)
+
+### Tabelas Populadas
+
+![Tabela Doador](docs/prints/tabela-doador.png)
+![Tabela Beneficiário](docs/prints/tabela-beneficiario.png)
+![Tabela Doação](docs/prints/tabela-doacao.png)
+![Tabela Distribuição](docs/prints/tabela-distribuicao.png)
