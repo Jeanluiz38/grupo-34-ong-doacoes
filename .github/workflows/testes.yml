@@ -29,7 +29,11 @@ jobs:
           sed -e "s/^MYSQL_PASSWORD=.*/MYSQL_PASSWORD=$(openssl rand -hex 24)/" \
               -e "s/^MYSQL_ROOT_PASSWORD=.*/MYSQL_ROOT_PASSWORD=$(openssl rand -hex 24)/" \
               -e 's/^MYSQL_PORT=.*/MYSQL_PORT=3307/' .env.example > .env
-          docker compose up -d --wait --wait-timeout 180
+          docker compose up -d --wait --wait-timeout 180 || {
+            docker compose ps -a
+            docker compose logs --tail=45 db
+            exit 1
+          }
       - name: Conferir projeto e migrações
         run: |
           python manage.py check

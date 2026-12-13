@@ -85,7 +85,48 @@ O sistema organiza o domínio em quatro entidades relacionais protegidas por `on
 | **Doacao**       | `doacoes_doacao`       | `id`, `doador`, `tipo`, `descricao`, `quantidade`, `data_recebimento`, `distribuida` | `doador` obrigatório (ID válido); `doador_nome` preenchido automaticamente (somente leitura); `descricao` com no mínimo 5 caracteres; `quantidade` maior que zero. |
 | **Distribuicao** | `doacoes_distribuicao` | `id`, `doacao`, `beneficiario`, `data_distribuicao`, `quantidade`, `responsavel`, `observacao`      | Vincula uma doação a um beneficiário; `quantidade` inteira maior que zero; `observacao` opcional.                                                                  |
 
-[Diagrama ER atual, chaves e migrações](docs/modelagem-entrega-2.md)
+### Diagrama ER
+
+```mermaid
+erDiagram
+    DOADOR ||--o{ DOACAO : realiza
+    DOACAO ||--o{ DISTRIBUICAO : registra
+    BENEFICIARIO ||--o{ DISTRIBUICAO : recebe
+    DOADOR {
+        bigint id PK
+        string nome
+        string email UK
+        string telefone
+        string endereco
+    }
+    BENEFICIARIO {
+        bigint id PK
+        string nome
+        string codigo UK
+        string telefone
+        string endereco
+    }
+    DOACAO {
+        bigint id PK
+        bigint doador_id FK
+        string tipo
+        text descricao
+        int quantidade
+        date data_recebimento
+        boolean distribuida
+    }
+    DISTRIBUICAO {
+        bigint id PK
+        bigint doacao_id FK
+        bigint beneficiario_id FK
+        date data_distribuicao
+        int quantidade
+        string responsavel
+        text observacao
+    }
+```
+
+[Detalhes das chaves e migrações](docs/modelagem-entrega-2.md)
 
 | Relação | Exclusão | Motivo |
 |---|---|---|
@@ -231,6 +272,8 @@ Nos envios com corpo, utilize JSON e o cabeçalho `Content-Type: application/jso
 - **Filtrar doações por doador e tipo:** `GET /api/doacoes/?doador=1&tipo=alimento` retorna `200` com a lista filtrada.
 - **Cadastrar com ID inexistente:** enviar `"doador": 999` em `POST /api/doacoes/` retorna `400 Bad Request` (`{"doador": ["O doador informado não existe."]}`).
 - **Excluir registro em uso:** enviar `DELETE /api/doadores/1/` enquanto houver doações vinculadas retorna `409 Conflict`.
+
+[Roteiro de apresentação e perguntas](docs/apresentacao.md)
 
 ## Verificação
 

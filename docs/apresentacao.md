@@ -1,13 +1,22 @@
 # Roteiro de Apresentação · Entrega 2 (ONG de Doações — Grupo 34)
 
-**Tempo estimado:** 8 a 10 minutos  
+Um integrante apresenta em 5 minutos e responde às perguntas por mais 5 minutos.
+
+| Tempo | Demonstração |
+|---|---|
+| 0–1 min | Explicar o estoque da ONG com o diagrama das quatro tabelas no README. |
+| 1–2 min | Mostrar docker-compose.yml, .env.example, DATABASES e o estado healthy em `docker compose ps`. Nunca exibir o .env. |
+| 2–3min30 | Abrir models.py e as migrações 0002 e 0003. Explicar como a FK substituiu o texto, como PROTECT preserva o histórico e como `doador.doacoes.all()` consulta os lotes. |
+| 3min30–5 min | Mostrar tabelas e FKs no DBeaver. Cadastrar uma doação com doador existente, filtrar por esse ID e tentar excluir o doador para demonstrar o 409. |
+
+
 **Objetivo:** Demonstrar a evolução da API de gestão de doações da Entrega 1 para uma arquitetura relacional completa com integridade referencial, ambiente containerizado, testes automatizados e documentação técnica.
 
 ---
 
-## 1. Divisão da Apresentação por Integrante
+## 1. Preparação da equipe
 
-| Ordem | Integrante                       | Papel no Projeto            | Foco na Apresentação (1,5 a 2 min cada)                                                                                                                  |
+| Ordem | Integrante                       | Papel no Projeto            | Conteúdo para revisão                                                                                                                  |
 | :---- | :------------------------------- | :-------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **1** | **Victor Duarte Santos**         | Líder / Integrador          | Contexto do problema, visão geral da arquitetura, configuração com Docker/MySQL e fluxo de integração no Git.                                            |
 | **2** | **Jean Luiz Souza Maciel Gomes** | Modelagem e Banco           | Evolução do domínio da Entrega 1 para 4 entidades (`Doador`, `Beneficiario`, `Doacao`, `Distribuicao`), relacionamentos e painel `/admin`.               |
@@ -17,7 +26,7 @@
 
 ---
 
-## 2. Roteiro Detalhado por Etapa
+## 2. Material de apoio por assunto
 
 ### Etapa 1: Abertura e Infraestrutura (Victor)
 
@@ -78,3 +87,9 @@ Use os IDs devolvidos pela API no lugar de 1. Caso a banca peça uma demonstraç
   Sem tratamento, o `models.PROTECT` lançaria uma exceção `ProtectedError` (gerando erro `500`). Ao tratar essa exceção e devolver `409 Conflict`, informamos ao cliente que a requisição é sintaticamente válida, mas entra em conflito com o estado relacional atual do registro no banco.
 - **Qual a diferença entre `POST /api/doacoes/{id}/distribuir/` e `POST /api/distribuicoes/`?**  
   A rota `/api/doacoes/{id}/distribuir/` marca o lote inteiro como encerrado/distribuído de forma atômica (herdada da Entrega 1). Já `/api/distribuicoes/` registra formalmente a entrega de uma quantidade específica para um `Beneficiario` cadastrado, informando data, responsável e observações.
+
+
+- **O que uma ForeignKey cria no MySQL?** Uma coluna com o ID relacionado, um índice e uma restrição de integridade referencial.
+- **Por que usar PROTECT?** A ONG precisa preservar os vínculos das entregas. CASCADE excluiria os registros dependentes.
+- **Como adicionar um campo?** Alterar o modelo, gerar a migração com `makemigrations`, revisar como preencher registros antigos e aplicar com `migrate`.
+- **Por que evitar root?** O usuário da aplicação precisa de acesso apenas à base da ONG e à base de testes.
