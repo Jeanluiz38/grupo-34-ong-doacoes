@@ -1,5 +1,9 @@
 from django.core.validators import MinLengthValidator, MinValueValidator
-from django.db import models
+from django.core.exceptions import ValidationError
+from django.db import models, transaction
+from django.db.models import Sum
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 
 
 class Doador(models.Model):
@@ -42,8 +46,6 @@ class Doacao(models.Model):
     doador = models.ForeignKey(
         Doador, on_delete=models.PROTECT, related_name="doacoes",
     )
-    # Campo legado mantido até a adaptação da API da Entrega 2.
-    doador_nome = models.CharField("nome do doador", max_length=120)
     tipo = models.CharField("tipo", max_length=10, choices=Tipo.choices)
     descricao = models.TextField("descrição", validators=[MinLengthValidator(5)])
     quantidade = models.PositiveIntegerField("quantidade", validators=[MinValueValidator(1)])
@@ -60,6 +62,25 @@ class Doacao(models.Model):
                 name="doacao_quantidade_positiva",
             ),
         ]
+
+    def total_entregue(self, excluir=None):
+        itens = self.distribuicoes.exclude(pk=excluir)
+        return itens.aggregate(total=Sum("quantidade"))["total"] or 0
+
+    def clean(self):
+        if self.pk and self.quantidade and self.quantidade < self.total_entregue():
+            raise ValidationError({"quantidade": "Já foram entregues mais unidades que o valor informado."})
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        if self.pk and not self._state.adding:
+            atual = Doacao.objects.select_for_update().get(pk=self.pk)
+            self.clean()
+            total = atual.total_entregue()
+            self.distribuida = total == self.quantidade if total else atual.distribuida
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"distribuida"}
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.doador} — {self.get_tipo_display()} ({self.quantidade})"
@@ -90,3 +111,31 @@ class Distribuicao(models.Model):
 
     def __str__(self):
         return f"Doação {self.doacao_id} - {self.beneficiario} ({self.quantidade})"
+
+
+    def clean(self):
+        if not self.doacao_id or not self.quantidade:
+            return
+        if self.pk and Distribuicao.objects.filter(pk=self.pk).exclude(doacao_id=self.doacao_id).exists():
+            raise ValidationError({"doacao": "Exclua e recrie a distribuição para trocar o lote."})
+        lote = Doacao.objects.filter(pk=self.doacao_id).first()
+        if lote is None:
+            raise ValidationError({"doacao": "Doação inexistente."})
+        if lote.distribuida and not self.pk:
+            raise ValidationError({"doacao": "Esta doação já foi distribuída."})
+        if self.quantidade + lote.total_entregue(excluir=self.pk) > lote.quantidade:
+            raise ValidationError({"quantidade": "A quantidade supera o saldo do lote."})
+
+    @transaction.atomic
+    def save(self, *args, **kwargs):
+        # Serializa retiradas concorrentes do mesmo lote.
+        lote = Doacao.objects.select_for_update().get(pk=self.doacao_id)
+        self.clean()
+        super().save(*args, **kwargs)
+        Doacao.objects.filter(pk=lote.pk).update(distribuida=lote.total_entregue() == lote.quantidade)
+
+
+@receiver(post_delete, sender=Distribuicao)
+def reabrir_lote(sender, instance, using, **kwargs):
+    # Também cobre a exclusão em massa do admin.
+    Doacao.objects.using(using).filter(pk=instance.doacao_id).update(distribuida=False)

@@ -4,7 +4,7 @@ from .models import Beneficiario, Doacao, Doador, Distribuicao
 
 class DoacaoInline(admin.TabularInline):
     model = Doacao
-    fields = ("doador_nome", "tipo", "quantidade", "data_recebimento", "distribuida")
+    fields = ("tipo", "quantidade", "data_recebimento", "distribuida")
     readonly_fields = fields
     extra = 0
     can_delete = False
@@ -50,7 +50,7 @@ class DoacaoAdmin(admin.ModelAdmin):
         "id", "doador", "tipo", "quantidade", "data_recebimento", "distribuida",
     )
     list_filter = ("tipo", "distribuida", "data_recebimento")
-    search_fields = ("doador__nome", "doador_nome", "descricao")
+    search_fields = ("doador__nome", "descricao")
     readonly_fields = ("id", "distribuida")
     inlines = (DistribuicaoInline,)
     list_per_page = 20

@@ -13,19 +13,29 @@ permissions:
 jobs:
   testar:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Instalar dependências
-        run: python -m pip install -r requirements.txt
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y default-libmysqlclient-dev pkg-config
+          python -m pip install -r requirements.txt
+      - name: Iniciar MySQL em volume novo
+        run: |
+          sed -e "s/^MYSQL_PASSWORD=.*/MYSQL_PASSWORD=$(openssl rand -hex 24)/" \
+              -e "s/^MYSQL_ROOT_PASSWORD=.*/MYSQL_ROOT_PASSWORD=$(openssl rand -hex 24)/" \
+              -e 's/^MYSQL_PORT=.*/MYSQL_PORT=3307/' .env.example > .env
+          docker compose up -d --wait --wait-timeout 180
       - name: Conferir projeto e migrações
         run: |
           python manage.py check
           python manage.py makemigrations --check --dry-run
           python manage.py migrate --noinput
+          DJANGO_SUPERUSER_PASSWORD="$(openssl rand -hex 24)" python manage.py createsuperuser --noinput --username teste_ci --email ci@example.org
       - name: Testar o fluxo das doações
         run: python manage.py test -v 2
       - uses: actions/setup-node@v6

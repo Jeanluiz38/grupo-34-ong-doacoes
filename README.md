@@ -29,7 +29,7 @@ grupo-34-ong-doacoes/
 │   ├── urls.py             # Rotas da API (/api/doacoes/, /api/doadores/, /api/beneficiarios/, /api/distribuicoes/)
 │   └── views.py            # ViewSets, filtros por query string e regras de integridade
 ├── docs/
-│   ├── imagens/            # Prints do DBeaver (tabelas e diagrama ER)
+│   ├── prints/            # Prints do DBeaver (tabelas e diagrama ER)
 │   └── testes/             # Coleção Postman para testes de ponta a ponta
 ├── manage.py               # Utilitário de linha de comando do Django
 └── requirements.txt        # Dependências do projeto (Django e DRF)
@@ -37,36 +37,42 @@ grupo-34-ong-doacoes/
 
 ## Como executar
 
-Use Python 3.12 para reproduzir a configuração dos testes. O projeto utiliza Django 5.2 e Django REST Framework 3.16. Os comandos abaixo usam o diretório raiz do repositório, onde fica `manage.py`.
+Use Git, Docker com Compose v2 e Python 3.12. No Ubuntu, instale também
+`sudo apt install python3-dev python3-venv default-libmysqlclient-dev build-essential pkg-config`.
 
 ```bash
-git clone [https://github.com/Jeanluiz38/grupo-34-ong-doacoes.git](https://github.com/Jeanluiz38/grupo-34-ong-doacoes.git)
+git clone https://github.com/Jeanluiz38/grupo-34-ong-doacoes.git
 cd grupo-34-ong-doacoes
+cp .env.example .env
 ```
 
-No Windows, crie e ative o ambiente no PowerShell:
-
-```powershell
-py -m venv venv
-.\venv\Scripts\Activate.ps1
-```
-
-No Linux ou macOS, use os comandos abaixo:
+No PowerShell, use `Copy-Item .env.example .env` para copiar o arquivo.
+Preencha `MYSQL_ROOT_PASSWORD` e `MYSQL_PASSWORD` com senhas locais distintas.
+O Django usa `MYSQL_USER`. Use letras, números e sublinhados no nome do usuário e do banco.
+Se a porta 3306 estiver ocupada, altere `MYSQL_PORT`. Mantenha o arquivo .env fora do Git.
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
+docker compose up -d --wait
+docker compose ps
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 
-Com o ambiente virtual ativo, instale as dependências, prepare o banco e inicie o servidor:
+Confirme o estado `healthy`. No Windows, substitua os dois comandos do Python por
+`py -3.12 -m venv .venv` e `.\.venv\Scripts\Activate.ps1`.
 
 ```bash
 python -m pip install -r requirements.txt
 python manage.py migrate
+python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Acesse a lista de doações. Para entrar no painel administrativo, use um superusuário local. Se precisar criar essa conta, execute `python manage.py createsuperuser` em outro terminal com o ambiente virtual ativo.
+Abra [a API](http://127.0.0.1:8000/api/) ou [o admin](http://127.0.0.1:8000/admin/).
+O volume conserva os dados após `docker compose down`. Credenciais e permissões
+são inicializadas apenas no primeiro uso do volume. Para conceder acesso ao banco
+de testes em um volume anterior, execute `docker compose exec db sh /docker-entrypoint-initdb.d/01-testes.sh`.
+Use apenas dados fictícios neste ambiente de desenvolvimento.
 
 ## Modelagem e Entidades (Entrega 2)
 
@@ -76,10 +82,22 @@ O sistema organiza o domínio em quatro entidades relacionais protegidas por `on
 | :--------------- | :--------------------- | :-------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Doador**       | `doacoes_doador`       | `id`, `nome`, `email`, `telefone`, `endereco`                                                       | `nome` obrigatório (até 120 caracteres); `email` único quando informado.                                                                                           |
 | **Beneficiario** | `doacoes_beneficiario` | `id`, `nome`, `codigo`, `telefone`, `endereco`                                                      | `nome` obrigatório (até 120 caracteres); `codigo` único (até 30 caracteres).                                                                                       |
-| **Doacao**       | `doacoes_doacao`       | `id`, `doador`, `doador_nome`, `tipo`, `descricao`, `quantidade`, `data_recebimento`, `distribuida` | `doador` obrigatório (ID válido); `doador_nome` preenchido automaticamente (somente leitura); `descricao` com no mínimo 5 caracteres; `quantidade` maior que zero. |
+| **Doacao**       | `doacoes_doacao`       | `id`, `doador`, `tipo`, `descricao`, `quantidade`, `data_recebimento`, `distribuida` | `doador` obrigatório (ID válido); `doador_nome` preenchido automaticamente (somente leitura); `descricao` com no mínimo 5 caracteres; `quantidade` maior que zero. |
 | **Distribuicao** | `doacoes_distribuicao` | `id`, `doacao`, `beneficiario`, `data_distribuicao`, `quantidade`, `responsavel`, `observacao`      | Vincula uma doação a um beneficiário; `quantidade` inteira maior que zero; `observacao` opcional.                                                                  |
 
+[Diagrama ER atual, chaves e migrações](docs/modelagem-entrega-2.md)
+
+| Relação | Exclusão | Motivo |
+|---|---|---|
+| Doacao → Doador | PROTECT | Preserva a origem do lote. |
+| Distribuicao → Doacao | PROTECT | Mantém o vínculo com o estoque recebido. |
+| Distribuicao → Beneficiario | PROTECT | Mantém a identificação de quem recebeu o material. |
+
 ## Regras de negócio
+
+- A API calcula `doador_nome` pelo vínculo. Envie apenas o ID em `doador`.
+- Entregas parciais mantêm o lote pendente até esgotar o saldo. A ação integral retorna 409 se houver entregas. Edições e exclusões de entregas recalculam o estado do lote. Para trocar o lote, exclua e recrie a entrega. Quantidades acima do saldo retornam 400.
+
 
 - Toda doação deve estar vinculada a um `Doador` cadastrado, possuir um tipo válido (`alimento`, `roupa`, `higiene`, `outro`), uma descrição com pelo menos 5 caracteres e quantidade maior que zero.
 - Toda doação é cadastrada inicialmente com o estado `distribuida = false`, que não pode ser alterado diretamente no cadastro ou edição.
@@ -226,7 +244,7 @@ Os testes do Django usam um banco temporário e verificam o CRUD, as validaçõe
 
 ## Executar a coleção do Postman
 
-A coleção percorre a API em 23 requisições HTTP. Ela cria dois lotes fictícios, usa os IDs devolvidos pela API e exclui esses lotes ao final. As 46 verificações conferem os códigos de resposta, os dados devolvidos e a movimentação do estoque.
+A coleção percorre a API em 31 requisições HTTP. Ela cria dois lotes fictícios, usa os IDs devolvidos pela API e exclui esses lotes ao final. As 54 verificações conferem os códigos de resposta, os dados devolvidos e a movimentação do estoque.
 
 1. Inicie a API local com `python manage.py runserver`.
 2. No Postman, importe `docs/testes/doacoes.postman_collection.json`. A variável da coleção `base_url` aponta para `http://127.0.0.1:8000`.
@@ -242,7 +260,14 @@ O GitHub Actions executa os testes do Django e a coleção a cada atualização 
 
 ## Banco de Dados e Diagrama ER (DBeaver)
 
-### Diagrama Entidade-Relacionamento
+No DBeaver, crie uma conexão MySQL com host, porta, banco, usuário e senha do .env.
+Teste a conexão, abra as tabelas após as migrações e selecione as quatro tabelas
+`doacoes_*` em **View Diagram**. Use os IDs reais dos exemplos ao cadastrar dados.
+
+### Histórico da modelagem em SQLite
+
+As capturas abaixo registram a fase anterior à migração 0003. A coluna
+`doador_nome` já foi removida. Para a estrutura vigente, consulte o diagrama Mermaid acima.
 
 ![Diagrama ER](docs/prints/dbeaver-er-diagram.png)
 

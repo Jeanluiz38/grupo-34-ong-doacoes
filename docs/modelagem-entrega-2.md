@@ -24,7 +24,6 @@ erDiagram
     DOACAO {
         bigint id PK
         bigint doador_id FK
-        string doador_nome
         string tipo
         text descricao
         int quantidade
@@ -48,7 +47,7 @@ erDiagram
 |---|---|---|---|
 | Doador | nome, email, telefone, endereco | email único quando informado; ausente representado por NULL | nome, id |
 | Beneficiario | nome, codigo, telefone, endereco | codigo único | nome, id |
-| Doacao | doador_nome (legado), tipo, descricao, quantidade, data_recebimento, distribuida | quantidade positiva | data_recebimento e id decrescentes |
+| Doacao | tipo, descricao, quantidade, data_recebimento, distribuida | quantidade positiva | data_recebimento e id decrescentes |
 | Distribuicao | data_distribuicao, quantidade, responsavel, observacao | quantidade positiva | data_distribuicao e id decrescentes |
 
 | Chave estrangeira | Cardinalidade | related_name | on_delete | Justificativa |
@@ -59,23 +58,8 @@ erDiagram
 
 ## Migração
 
-A migração 0002 cria as novas entidades, adiciona temporariamente a FK doador como anulável, cria um doador por registro legado (não presume que nomes iguais identificam a mesma pessoa), vincula as doações e torna a FK obrigatória. O campo doador_nome permanece como legado até a integração da API; os dados de contato desconhecidos não são inventados. Faça backup antes de migrar dados reais.
+A migração 0002 cria as novas entidades, adiciona temporariamente a FK doador como anulável, cria um doador por registro legado (não presume que nomes iguais identificam a mesma pessoa), vincula as doações e torna a FK obrigatória. A migração 0003 remove a coluna doador_nome. A API consulta o nome atual pela chave estrangeira. A troca de SQLite por MySQL cria uma base independente. Migrar o esquema não copia registros entre bancos. Faça backup antes de migrar dados reais.
 
 ## Admin
 
 As quatro entidades são registradas. As listas permitem pesquisar e filtrar; os inlines exibem os registros relacionados e direcionam às páginas de edição. Os inlines são somente consulta para evitar edições paralelas não intencionais.
-
-## Integração e validação
-
-A branch contém apenas modelagem, migração, admin e DER. A API antiga ainda envia doador_nome e não fornece doador_id; precisa ser atualizada antes da integração à main, assim como os testes. A regra de distribuição, incluindo compatibilidade com a ação anterior e controle de quantidade, deve ser alinhada com a equipe responsável pela API. O campo legado deverá ser revisto nessa integração.
-
-Com o ambiente e banco configurados pela equipe, execute:
-
-```bash
-python manage.py check
-python manage.py migrate
-python manage.py makemigrations --check --dry-run
-python manage.py test
-```
-
-A migração foi escrita para preservar os registros existentes; sua aplicação e os testes no MySQL ainda precisam ser confirmados. Não faça merge antes da integração e validação.

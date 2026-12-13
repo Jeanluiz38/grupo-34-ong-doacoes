@@ -1,7 +1,17 @@
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import serializers
 
 from .models import Beneficiario, Distribuicao, Doacao, Doador
+
+
+class EstoqueSerializer(serializers.ModelSerializer):
+    def save(self, **kwargs):
+        try:
+            return super().save(**kwargs)
+        except ValidationError as exc:
+            raise serializers.ValidationError(exc.message_dict) from exc
 
 
 class DoadorSerializer(serializers.ModelSerializer):
@@ -22,9 +32,10 @@ class BeneficiarioSerializer(serializers.ModelSerializer):
         read_only_fields = ("id",)
 
 
-class DoacaoSerializer(serializers.ModelSerializer):
+class DoacaoSerializer(EstoqueSerializer):
     """Serializa o modelo Doacao e aplica as regras de validação da API."""
 
+    doador_nome = serializers.CharField(source="doador.nome", read_only=True)
     doador = serializers.PrimaryKeyRelatedField(
         queryset=Doador.objects.all(),
         error_messages={
@@ -51,22 +62,13 @@ class DoacaoSerializer(serializers.ModelSerializer):
             },
         }
 
-    def create(self, validated_data):
-        validated_data["doador_nome"] = validated_data["doador"].nome
-        return super().create(validated_data)
-
+    @transaction.atomic
     def update(self, instance, validated_data):
-        # Grava só os campos editáveis enviados, inclusive se a doação foi distribuída
-        # entre a leitura do registro e este PUT ou PATCH.
-        if "doador" in validated_data:
-            validated_data["doador_nome"] = validated_data["doador"].nome
-        doacao = Doacao.objects.filter(pk=instance.pk)
-        if validated_data:
-            doacao.update(**validated_data)
-        return get_object_or_404(doacao)
+        atual = get_object_or_404(Doacao.objects.select_for_update(), pk=instance.pk)
+        return super().update(atual, validated_data)
 
 
-class DistribuicaoSerializer(serializers.ModelSerializer):
+class DistribuicaoSerializer(EstoqueSerializer):
     """Serializa o modelo Distribuicao e valida os vínculos de doação e beneficiário."""
 
     doacao = serializers.PrimaryKeyRelatedField(

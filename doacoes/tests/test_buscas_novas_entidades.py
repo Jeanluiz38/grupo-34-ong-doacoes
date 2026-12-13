@@ -15,7 +15,6 @@ class BuscasOrdenacoesNovasEntidadesTest(APITestCase):
 
         self.doacao = Doacao.objects.create(
             doador=self.doador_b,
-            doador_nome=self.doador_b.nome,
             tipo="alimento",
             descricao="Fardos de acucar",
             quantidade=30,

@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "Grupo 34 · ONG de Doações · Entrega 1",
+    "name": "Grupo 34 · ONG de Doações · Entrega 2",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "Execute a coleção inteira, na ordem, com a API em funcionamento. O primeiro pedido guarda o saldo inicial. Os dois lotes fictícios da execução usam um doador único, recebem IDs do banco e são excluídos no fim. A coleção verifica os códigos HTTP, os dados e a regra de distribuição."
   },
@@ -74,6 +74,35 @@
           ]
         },
         {
+          "name": "Criar doador",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/doadores/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\":\"{{g34_doador}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.variables.set(\"doador_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Cadastrar um lote de alimentos",
           "request": {
             "method": "POST",
@@ -100,7 +129,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"doador_nome\": \"{{g34_doador}}\",\n  \"tipo\": \"alimento\",\n  \"descricao\": \"Arroz integral\",\n  \"quantidade\": 10,\n  \"data_recebimento\": \"2026-12-02\"\n}",
+              "raw": "{\n  \"doador\": {{doador_id}},\n  \"tipo\": \"alimento\",\n  \"descricao\": \"Arroz integral\",\n  \"quantidade\": 10,\n  \"data_recebimento\": \"2026-12-02\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -160,7 +189,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"doador_nome\": \"{{g34_doador}}\",\n  \"tipo\": \"roupa\",\n  \"descricao\": \"Meias\",\n  \"quantidade\": 1,\n  \"data_recebimento\": \"2026-12-02\"\n}",
+              "raw": "{\n  \"doador\": {{doador_id}},\n  \"tipo\": \"roupa\",\n  \"descricao\": \"Meias\",\n  \"quantidade\": 1,\n  \"data_recebimento\": \"2026-12-02\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -306,7 +335,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"doador_nome\": \"{{g34_doador}}\",\n  \"tipo\": \"alimento\",\n  \"descricao\": \"Feijão em pacotes\",\n  \"quantidade\": 12,\n  \"data_recebimento\": \"2026-12-02\"\n}",
+              "raw": "{\n  \"doador\": {{doador_id}},\n  \"tipo\": \"alimento\",\n  \"descricao\": \"Feijão em pacotes\",\n  \"quantidade\": 12,\n  \"data_recebimento\": \"2026-12-02\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -805,7 +834,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"doador_nome\": \"{{g34_doador}}\",\n  \"tipo\": \"alimento\",\n  \"descricao\": \"  Arro  \",\n  \"quantidade\": 0,\n  \"data_recebimento\": \"2026-12-02\"\n}",
+              "raw": "{\n  \"doador\": {{doador_id}},\n  \"tipo\": \"alimento\",\n  \"descricao\": \"  Arro  \",\n  \"quantidade\": 0,\n  \"data_recebimento\": \"2026-12-02\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -880,7 +909,7 @@
                   "});",
                   "",
                   "pm.test(\"PUT exige os campos omitidos mesmo com quantidade válida\", function () {",
-                  "    pm.expect(pm.response.json()).to.include.all.keys(\"doador_nome\", \"tipo\", \"descricao\", \"data_recebimento\");",
+                  "    pm.expect(pm.response.json()).to.include.all.keys(\"doador\", \"tipo\", \"descricao\", \"data_recebimento\");",
                   "});"
                 ]
               }
@@ -982,6 +1011,160 @@
     {
       "name": "Exclusão e conferência final",
       "item": [
+        {
+          "name": "Filtrar por doador",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/doacoes/?doador={{doador_id}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Proteger doador vinculado",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/doadores/{{doador_id}}/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cadastrar beneficiário",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/beneficiarios/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\":\"Teste\",\"codigo\":\"G34-{{doador_id}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.variables.set(\"ben_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar entrega da roupa",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/distribuicoes/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"doacao\":{{g34_id_roupa}},\"beneficiario\":{{ben_id}},\"quantidade\":1,\"data_distribuicao\":\"2026-12-03\",\"responsavel\":\"Equipe\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.variables.set(\"entrega_id\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir distribuição de teste",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/distribuicoes/{{entrega_id}}/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir beneficiário de teste",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/beneficiarios/{{ben_id}}/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
         {
           "name": "Excluir o lote de alimentos",
           "request": {
@@ -1100,6 +1283,30 @@
                   "pm.test(\"A exclusão retorna corpo vazio\", function () {",
                   "    pm.expect(pm.response.text()).to.equal(\"\");",
                   "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir doador de teste",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/doadores/{{doador_id}}/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
                 ]
               }
             }

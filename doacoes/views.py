@@ -1,5 +1,7 @@
 from rest_framework import filters, status, viewsets
 
+from django.db import transaction
+from django.shortcuts import get_object_or_404
 from django.db.models import Count, ProtectedError, Q
 from rest_framework.decorators import action, api_view
 from rest_framework.response import Response
@@ -57,7 +59,7 @@ class DoacaoViewSet(ProtecaoExclusaoMixin, viewsets.ModelViewSet):
     mensagem_conflito = "Não é possível excluir esta doação pois existem distribuições vinculadas a ela."
 
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
-    search_fields = ["doador__nome", "doador_nome", "descricao"]
+    search_fields = ["doador__nome", "descricao"]
     ordering_fields = ["quantidade", "data_recebimento", "doador__nome"]
 
     def get_queryset(self):
@@ -73,18 +75,15 @@ class DoacaoViewSet(ProtecaoExclusaoMixin, viewsets.ModelViewSet):
         return doacoes
 
     @action(detail=True, methods=["post"])
+    @transaction.atomic
     def distribuir(self, request, pk=None):
-        doacao = self.get_object()
-        # A condição e a atualização ocorrem na mesma instrução SQL.
-        alteradas = Doacao.objects.filter(pk=doacao.pk, distribuida=False).update(distribuida=True)
-        if alteradas:
-            return Response({"id": doacao.pk, "distribuida": True})
-
-        self.get_object()  # Devolve 404 se o registro foi excluído durante a requisição.
-        return Response(
-            {"detail": "Esta doação já foi distribuída."},
-            status=status.HTTP_409_CONFLICT,
-        )
+        doacao = get_object_or_404(Doacao.objects.select_for_update(), pk=pk)
+        if doacao.distribuida or doacao.distribuicoes.exists():
+            motivo = ("Esta doação já foi distribuída." if doacao.distribuida else
+                      "Lote parcialmente distribuído. Registre o saldo em /api/distribuicoes/.")
+            return Response({"detail": motivo}, status=status.HTTP_409_CONFLICT)
+        Doacao.objects.filter(pk=doacao.pk).update(distribuida=True)
+        return Response({"id": doacao.pk, "distribuida": True})
 
 
 class DistribuicaoViewSet(viewsets.ModelViewSet):

@@ -3,20 +3,22 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from doacoes.models import Doacao
+from doacoes.models import Doacao, Doador
 from doacoes.serializers import DoacaoSerializer
 
 
 class FluxoDoacoesTest(APITestCase):
     def setUp(self):
         self.lista = reverse("doacao-list")
+        doador = Doador.objects.create(nome="Campanha do Bairro")
         self.lote = {
-            "doador_nome": "Campanha do Bairro",
+            "doador": doador.pk,
             "tipo": "alimento",
             "descricao": "Pacotes de arroz",
             "quantidade": 10,
             "data_recebimento": "2026-11-29",
         }
+        self.lote_orm = {**self.lote, "doador": doador}
 
 
     def test_crud_do_recebimento_ate_a_exclusao(self):
@@ -54,8 +56,8 @@ class FluxoDoacoesTest(APITestCase):
         resumo = reverse("doacao-resumo")
         self.assertEqual(self.client.get(resumo).data, {"total": 0, "pendentes": 0, "distribuidas": 0})
 
-        arroz = Doacao.objects.create(**self.lote)
-        Doacao.objects.create(**{**self.lote, "tipo": "roupa", "descricao": "Casacos infantis"})
+        arroz = Doacao.objects.create(**self.lote_orm)
+        Doacao.objects.create(**{**self.lote_orm, "tipo": "roupa", "descricao": "Casacos infantis"})
         distribuir = reverse("doacao-distribuir", args=[arroz.pk])
         resposta = self.client.post(distribuir)
         self.assertEqual(resposta.status_code, status.HTTP_200_OK)
@@ -68,7 +70,7 @@ class FluxoDoacoesTest(APITestCase):
 
 
     def test_edicao_iniciada_antes_da_distribuicao_preserva_o_estado(self):
-        doacao = Doacao.objects.create(**self.lote)
+        doacao = Doacao.objects.create(**self.lote_orm)
         edicao = DoacaoSerializer(doacao, data={"quantidade": 3}, partial=True)
         self.assertTrue(edicao.is_valid(), edicao.errors)
         self.client.post(reverse("doacao-distribuir", args=[doacao.pk]))
@@ -80,14 +82,14 @@ class FluxoDoacoesTest(APITestCase):
     def test_admin_lista_doacoes_para_o_superusuario_de_teste(self):
         usuario = get_user_model().objects.create_superuser(username="gestor-teste", password=None)
         self.client.force_login(usuario)
-        Doacao.objects.create(**self.lote)
+        Doacao.objects.create(**self.lote_orm)
         resposta = self.client.get(reverse("admin:doacoes_doacao_changelist"))
         self.assertContains(resposta, "Campanha do Bairro")
 
 
     def test_busca_e_ordenacao_das_doacoes(self):
-        Doacao.objects.create(**{**self.lote, "descricao": "Cesta basica", "quantidade": 5})
-        Doacao.objects.create(**{**self.lote, "descricao": "Agasalhos de inverno", "quantidade": 20})
+        Doacao.objects.create(**{**self.lote_orm, "descricao": "Cesta basica", "quantidade": 5})
+        Doacao.objects.create(**{**self.lote_orm, "descricao": "Agasalhos de inverno", "quantidade": 20})
 
         busca = self.client.get(self.lista, {"search": "Agasalhos"})
         self.assertEqual(busca.status_code, status.HTTP_200_OK)
@@ -102,7 +104,7 @@ class FluxoDoacoesTest(APITestCase):
         filtro_invalido = self.client.get(self.lista, {"tipo": "inexistente"})
         self.assertEqual(filtro_invalido.status_code, status.HTTP_400_BAD_REQUEST)
 
-        doacao = Doacao.objects.create(**self.lote)
+        doacao = Doacao.objects.create(**self.lote_orm)
         detalhe = reverse("doacao-detail", args=[doacao.pk])
         metodo_invalido = self.client.post(detalhe)
         self.assertEqual(metodo_invalido.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)

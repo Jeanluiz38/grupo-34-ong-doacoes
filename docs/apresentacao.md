@@ -52,14 +52,14 @@
 - **O que apresentar:**
   - Mostrar o `README.md` estruturado como guia completo para qualquer desenvolvedor subir o projeto, consultar regras de negócio e testar exemplos reais de JSON.
   - **Demonstração ao vivo no DBeaver:**
-    1. Exibir o **Diagrama ER** (`docs/imagens/dbeaver-er-diagram.png` ou direto no DBeaver) apontando as ligações de chave estrangeira entre `doacoes_doador`, `doacoes_doacao`, `doacoes_distribuicao` e `doacoes_beneficiario`.
+    1. Exibir o **Diagrama ER** (`docs/modelagem-entrega-2.md` ou direto no DBeaver) apontando as ligações de chave estrangeira entre `doacoes_doador`, `doacoes_doacao`, `doacoes_distribuicao` e `doacoes_beneficiario`.
     2. Abrir as tabelas populadas (`doacoes_doador`, `doacoes_beneficiario`, `doacoes_doacao` e `doacoes_distribuicao`) mostrando os dados reais gravados após as requisições na API.
 
 ---
 
 ## 3. Roteiro de Demonstração Ao Vivo (Passo a Passo Rápido)
 
-Caso a banca peça uma demonstração funcional durante a apresentação, execute esta sequência:
+Use os IDs devolvidos pela API no lugar de 1. Caso a banca peça uma demonstração funcional durante a apresentação, execute esta sequência:
 
 1. **Cadastrar Doador:** `POST /api/doadores/` → retorna `201 Created` (`id: 1`).
 2. **Cadastrar Beneficiário:** `POST /api/beneficiarios/` → retorna `201 Created` (`id: 1`, `codigo: "BEN-001"`).
@@ -72,8 +72,8 @@ Caso a banca peça uma demonstração funcional durante a apresentação, execut
 
 ## 4. Perguntas Prováveis da Banca e Respostas Diretas
 
-- **Por que vocês mantiveram o campo `doador_nome` na tabela `Doacao` se já existe a chave estrangeira `doador`?**  
-  Para manter compatibilidade com os contratos de resposta e filtros da Entrega 1 sem quebrar clientes existentes, mas tornando-o `read_only` e preenchido automaticamente pelo `DoacaoSerializer` a partir de `doador.nome`.
+- **De onde vem o nome do doador na resposta?**
+  O serializer lê `doador.nome` pela chave estrangeira. A migração 0003 removeu o texto duplicado.
 - **Por que retornar `409 Conflict` e não `400 Bad Request` ou `500` ao tentar excluir um doador com doações?**  
   Sem tratamento, o `models.PROTECT` lançaria uma exceção `ProtectedError` (gerando erro `500`). Ao tratar essa exceção e devolver `409 Conflict`, informamos ao cliente que a requisição é sintaticamente válida, mas entra em conflito com o estado relacional atual do registro no banco.
 - **Qual a diferença entre `POST /api/doacoes/{id}/distribuir/` e `POST /api/distribuicoes/`?**  
