@@ -29,8 +29,11 @@ grupo-34-ong-doacoes/
 │   ├── urls.py             # Rotas da API (/api/doacoes/, /api/doadores/, /api/beneficiarios/, /api/distribuicoes/)
 │   └── views.py            # ViewSets, filtros por query string e regras de integridade
 ├── docs/
-│   ├── prints/            # Prints do DBeaver (tabelas e diagrama ER)
+│   ├── prints/             # Prints do DBeaver (tabelas e diagrama ER)
 │   └── testes/             # Coleção Postman para testes de ponta a ponta
+├── .env.example            # Modelo de variáveis de ambiente
+├── .gitignore              # Arquivos e pastas ignorados pelo Git
+├── docker-compose.yml      # Configuração dos serviços Docker (MySQL)
 ├── manage.py               # Utilitário de linha de comando do Django
 └── requirements.txt        # Dependências do projeto (Django e DRF)
 ```
