@@ -16,26 +16,32 @@ A ONG recebe alimentos, roupas, itens de higiene e outros materiais. A API geren
 
 ```text
 grupo-34-ong-doacoes/
-├── .github/workflows/      # Automação de testes (CI) no GitHub Actions
-├── config/                 # Configurações globais do Django (settings, urls raiz, wsgi/asgi)
-├── doacoes/                # App principal do domínio de doações
-│   ├── migrations/         # Histórico de migrações do banco de dados
-│   ├── tests/              # Suíte de testes automatizados
-│   │   └── test_fluxo.py   # Testes de CRUD, validações, filtros e regras de negócio
-│   ├── admin.py            # Configuração do painel administrativo (/admin)
-│   ├── apps.py             # Configuração interna da aplicação doacoes
-│   ├── models.py           # Modelos Doador, Beneficiario, Doacao e Distribuicao
-│   ├── serializers.py      # Serialização JSON e validações em português
-│   ├── urls.py             # Rotas da API (/api/doacoes/, /api/doadores/, /api/beneficiarios/, /api/distribuicoes/)
-│   └── views.py            # ViewSets, filtros por query string e regras de integridade
-├── docs/
-│   ├── prints/             # Prints do DBeaver (tabelas e diagrama ER)
-│   └── testes/             # Coleção Postman para testes de ponta a ponta
-├── .env.example            # Modelo de variáveis de ambiente
-├── .gitignore              # Arquivos e pastas ignorados pelo Git
-├── docker-compose.yml      # Configuração dos serviços Docker (MySQL)
-├── manage.py               # Utilitário de linha de comando do Django
-└── requirements.txt        # Dependências do projeto (Django e DRF)
+├── .github/
+│   └── workflows/              # Automação de testes (CI) no GitHub Actions
+├── config/                     # Configurações globais do Django
+├── doacoes/                    # Aplicação principal do domínio de doações
+│   ├── migrations/             # Histórico de migrações do banco de dados
+│   ├── tests/                  # Suíte de testes automatizados
+│   │   └── test_fluxo.py       # Testes de CRUD, validações, filtros e regras de negócio
+│   ├── admin.py                # Configuração do painel administrativo (/admin)
+│   ├── apps.py                 # Configuração interna da aplicação
+│   ├── models.py               # Modelos Doador, Beneficiario, Doacao e Distribuicao
+│   ├── serializers.py          # Serialização JSON e validações
+│   ├── urls.py                 # Rotas da API
+│   └── views.py                # ViewSets, filtros e regras de integridade
+├── docker/
+│   └── init/                   # Scripts de inicialização do MySQL
+├── docs/                       # Documentação e materiais da Entrega 2
+│   ├── prints/                 # Capturas das tabelas e do diagrama ER no DBeaver
+│   ├── testes/                 # Coleção Postman para testes da API
+│   ├── apresentacao.md         # Roteiro de apresentação do projeto
+│   └── modelagem-entrega-2.md  # Documentação da modelagem da Entrega 2
+├── .env.example                # Modelo de variáveis de ambiente
+├── .gitignore                  # Arquivos e pastas ignorados pelo Git
+├── README.md                   # Documentação geral do projeto
+├── docker-compose.yml          # Configuração do ambiente MySQL com Docker
+├── manage.py                   # Utilitário de linha de comando do Django
+└── requirements.txt            # Dependências do projeto
 ```
 
 ## Como executar
