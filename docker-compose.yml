@@ -5,10 +5,10 @@ services:
     restart: unless-stopped
 
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_SENHA_ADMIN}
+      MYSQL_DATABASE: ${MYSQL_BANCO_DE_DADOS}
+      MYSQL_USER: ${MYSQL_USUARIO}
+      MYSQL_PASSWORD: ${MYSQL_SENHA}
       TZ: America/Sao_Paulo
 
     ports:
