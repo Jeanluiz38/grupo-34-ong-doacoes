@@ -4,13 +4,17 @@ Projeto final de back-end da Trilha de Django, Entrega 2.
 
 A ONG recebe alimentos, roupas, itens de higiene e outros materiais. A API gerencia o cadastro de doadores e beneficiários, registra as doações recebidas no estoque e controla as distribuições realizadas.
 
-## Equipe
+## Equipe e Divisão de responsabilidades
 
-- João Vitor Wessellenns Costa
-- Jean Luiz Souza Maciel Gomes
-- Victor Duarte Santos
-- Marcello Vieira de Castro
-- Miquéias Oliveira Carvalho
+-**Victor Duarte Santos – Líder:** Responsável pela organização das atividades da equipe, desenvolvimento do `docker-compose.yml`, integração das branches e gerenciamento dos Pull Requests e merges no Git. Também realizou revisões e melhorias na documentação, incluindo a reorganização da estrutura de diretórios no README, tradução de termos e ajustes textuais para facilitar o entendimento das configurações do Docker e das etapas necessárias para criação do arquivo `.env`. Responsável pela consolidação e envio da entrega final.
+
+-**Jean Luiz Souza Maciel Gomes – Modelagem e Integração do Banco de Dados:** Responsável pela implementação dos modelos de Doador, Beneficiário e Distribuição, definição dos relacionamentos e chaves estrangeiras com proteção contra exclusões indevidas (`PROTECT`), criação das migrations e configuração dos registros no painel administrativo do Django. Também elaborou a documentação das entidades e do diagrama entidade-relacionamento (ER), desenvolveu o arquivo `.env.example` e atuou na integração e validação do MySQL, incluindo a normalização dos doadores, a validação do estoque e ajustes na verificação de saúde do banco de dados.
+
+-**Marcello Vieira de Castro – Desenvolvimento da API:** Responsável pela implementação dos serializers, viewsets e rotas das novas entidades (Doador, Beneficiário e Distribuição), além da integração do relacionamento entre doadores e doações. Também implementou os filtros necessários e o tratamento de erros para impedir a exclusão de registros que estejam sendo utilizados por outras entidades, retornando o código HTTP 409 em situações de conflito.
+
+-**Miquéias Oliveira Carvalho – Testes e Qualidade:** Responsável pela ampliação dos testes automatizados das novas entidades, incluindo testes de busca, ordenação dos registros e verificação de respostas HTTP 404 para recursos não encontrados. Sua contribuição teve como objetivo verificar o comportamento das novas funcionalidades da API e aumentar a confiabilidade do sistema.
+
+-**João Vitor Wessellenns Costa – Documentação e Apresentação:** Responsável pela atualização do README, documentação das entidades, relacionamentos, rotas e exemplos de requisições da API. Também organizou os registros visuais do projeto, incluindo os prints das tabelas e do diagrama ER obtidos no DBeaver, além de elaborar o roteiro estruturado para a apresentação da Entrega 2.
 
 ## Estrutura do projeto
 
